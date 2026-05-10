@@ -255,6 +255,76 @@ def register_agent(name, agent_type, provider, model, prompt, temperature, max_t
     click.echo(f"✅ Agent registered: {result['name']} ({result['id']})")
 
 
+# ── Settings / Domain ────────────────────────────────────────────────────────
+
+
+@click.group()
+def settings():
+    """Manage blog settings and custom domain."""
+    pass
+
+
+@settings.command("show")
+def show_settings():
+    """Show current blog settings."""
+    result = _client().get_settings()
+    click.echo(f"\n📋 Blog Settings")
+    click.echo(f"   Title:       {result.get('blog_title', 'N/A')}")
+    click.echo(f"   Description: {result.get('blog_description', 'N/A')}")
+    click.echo(f"   Domain:      {result.get('custom_domain', 'None')}")
+    click.echo(f"   Verified:    {'✅' if result.get('domain_verified') else '❌'}")
+    click.echo(f"   Timezone:    {result.get('timezone', 'UTC')}")
+    click.echo(f"   Posts/page:  {result.get('posts_per_page', 10)}")
+    click.echo(f"   Comments:    {'✅' if result.get('enable_comments') else '❌'}")
+
+
+@settings.command("update")
+@click.option("--title", help="Blog title")
+@click.option("--description", "-d", help="Blog description")
+@click.option("--domain", help="Custom domain (e.g. blog.example.com)")
+@click.option("--timezone", "-tz", help="Timezone (e.g. America/New_York)")
+@click.option("--posts-per-page", type=int, help="Posts per page")
+@click.option("--enable-comments/--disable-comments", default=None, help="Enable/disable comments")
+def update_settings(title, description, domain, timezone, posts_per_page, enable_comments):
+    """Update blog settings."""
+    kwargs = {}
+    if title: kwargs["blog_title"] = title
+    if description: kwargs["blog_description"] = description
+    if domain: kwargs["custom_domain"] = domain
+    if timezone: kwargs["timezone"] = timezone
+    if posts_per_page: kwargs["posts_per_page"] = posts_per_page
+    if enable_comments is not None: kwargs["enable_comments"] = enable_comments
+
+    if not kwargs:
+        click.echo("No settings to update. Use --help to see options.")
+        return
+
+    result = _client().update_settings(**kwargs)
+    click.echo(f"✅ Settings updated")
+
+    if domain:
+        record = _client().get_domain_record()
+        click.echo(f"\n📝 To verify your domain:")
+        click.echo(f"   Add this TXT record to your DNS:")
+        click.echo(f"   {record.get('dns_record', 'N/A')}")
+        click.echo(f"   Then run: blogai settings verify-domain {domain}")
+
+
+@settings.command("verify-domain")
+@click.argument("domain")
+def verify_domain(domain):
+    """Verify a custom domain via DNS TXT record."""
+    click.echo(f"🔍 Checking DNS for {domain}...")
+    result = _client().verify_domain(domain)
+    if result.get("verified"):
+        click.echo(f"✅ Domain {domain} verified! Your custom domain is active.")
+    else:
+        click.echo(f"❌ Domain not yet verified.")
+        click.echo(f"   Make sure you've added this TXT record to your DNS:")
+        click.echo(f"   _blogai-verify.{domain} → TXT → \"{result.get('verification_token', 'N/A')}\"")
+        click.echo(f"   Then run this command again.")
+
+
 # ── Server ───────────────────────────────────────────────────────────────────
 
 
@@ -281,6 +351,7 @@ cli.add_command(posts)
 cli.add_command(categories)
 cli.add_command(schedule)
 cli.add_command(agents)
+cli.add_command(settings)
 cli.add_command(serve)
 
 if __name__ == "__main__":

@@ -40,6 +40,9 @@ def process_schedules(client: BlogClient, dry_run: bool = False) -> list[dict]:
             if sched_at_str.endswith("Z"):
                 sched_at_str = sched_at_str[:-1] + "+00:00"
             sched_at = datetime.fromisoformat(sched_at_str)
+            # Make naive datetimes timezone-aware (assume UTC)
+            if sched_at.tzinfo is None:
+                sched_at = sched_at.replace(tzinfo=timezone.utc)
             if sched_at <= now:
                 due.append(s)
         except (ValueError, TypeError) as e:

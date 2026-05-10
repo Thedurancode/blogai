@@ -243,6 +243,51 @@ class BlogClient:
             "referrer": referrer,
         })
 
+    # ── Settings / Domain ───────────────────────────────────────────────────
+
+    def get_settings(self) -> dict:
+        """Get current blog settings."""
+        return self._request("GET", "/api/settings")
+
+    def update_settings(self, **kwargs) -> dict:
+        """Update blog settings including custom domain.
+
+        Args:
+            blog_title: Blog title
+            blog_description: Blog description
+            custom_domain: Custom domain (e.g. blog.example.com)
+            timezone: Timezone string (e.g. America/New_York)
+            posts_per_page: Posts per page
+            enable_comments: Enable comments flag
+            blog_logo: URL to blog logo
+        """
+        return self._request("PUT", "/api/settings", data=kwargs)
+
+    def set_custom_domain(self, domain: str) -> dict:
+        """Set a custom domain for the blog.
+
+        This sets the domain and generates a verification token.
+        You must add a TXT record to your DNS before verification.
+        """
+        return self._request("PUT", "/api/settings", data={"custom_domain": domain})
+
+    def verify_domain(self, domain: str) -> dict:
+        """Verify a custom domain by checking DNS TXT record.
+
+        Returns:
+            dict with 'verified' boolean and instructions.
+        """
+        return self._request("POST", "/api/settings/verify-domain", data={"domain": domain})
+
+    def get_domain_record(self) -> dict:
+        """Get the DNS TXT record needed for domain verification.
+
+        Returns:
+            dict with 'dns_record' (the TXT record value to add),
+            'verification_token', and 'verified' status.
+        """
+        return self._request("GET", "/api/settings/domain-record")
+
     # ── Convenience ──────────────────────────────────────────────────────────
 
     def health_check(self) -> dict:

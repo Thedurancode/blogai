@@ -249,6 +249,43 @@ async def handle_list_tools() -> list[types.Tool]:
                 "required": ["post_id", "event_type"],
             },
         ),
+        # ── Settings / Domain ──
+        types.Tool(
+            name="blog_get_settings",
+            description="Get current blog settings (title, description, domain, etc.).",
+            inputSchema={"type": "object", "properties": {}},
+        ),
+        types.Tool(
+            name="blog_update_settings",
+            description="Update blog settings including custom domain.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "blog_title": {"type": "string", "description": "Blog title"},
+                    "blog_description": {"type": "string", "description": "Blog description / tagline"},
+                    "custom_domain": {"type": "string", "description": "Custom domain (e.g. blog.example.com)"},
+                    "timezone": {"type": "string", "description": "Timezone (e.g. America/New_York)"},
+                    "posts_per_page": {"type": "integer", "description": "Posts per page"},
+                    "enable_comments": {"type": "boolean", "description": "Enable comments"},
+                },
+            },
+        ),
+        types.Tool(
+            name="blog_verify_domain",
+            description="Verify a custom domain by checking DNS TXT record.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "domain": {"type": "string", "description": "Domain to verify (must match custom_domain setting)"},
+                },
+                "required": ["domain"],
+            },
+        ),
+        types.Tool(
+            name="blog_get_domain_record",
+            description="Get the DNS TXT record needed for domain verification.",
+            inputSchema={"type": "object", "properties": {}},
+        ),
     ]
 
 
@@ -348,6 +385,23 @@ async def handle_call_tool(
 
             case "blog_track_event":
                 data = await _api("POST", "/api/analytics", data=arguments)
+                return [types.TextContent(type="text", text=json.dumps(data, indent=2))]
+
+            # ── Settings / Domain ──
+            case "blog_get_settings":
+                data = await _api("GET", "/api/settings")
+                return [types.TextContent(type="text", text=json.dumps(data, indent=2))]
+
+            case "blog_update_settings":
+                data = await _api("PUT", "/api/settings", data=arguments)
+                return [types.TextContent(type="text", text=json.dumps(data, indent=2))]
+
+            case "blog_verify_domain":
+                data = await _api("POST", "/api/settings/verify-domain", data=arguments)
+                return [types.TextContent(type="text", text=json.dumps(data, indent=2))]
+
+            case "blog_get_domain_record":
+                data = await _api("GET", "/api/settings/domain-record")
                 return [types.TextContent(type="text", text=json.dumps(data, indent=2))]
 
             case _:

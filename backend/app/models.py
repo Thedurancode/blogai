@@ -120,3 +120,22 @@ class AnalyticsEvent(Base):
     metadata_ = Column("metadata", JSON, nullable=True)
 
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+
+
+class BlogSettings(Base):
+    """Blog-level settings — one row per blog instance."""
+
+    __tablename__ = "blog_settings"
+
+    id = Column(String(36), primary_key=True, default=_uuid)
+    blog_title = Column(String(255), default="My Blog", nullable=False)
+    blog_description = Column(Text, nullable=True)
+    blog_logo = Column(String(512), nullable=True)
+    custom_domain = Column(String(255), nullable=True, unique=True)
+    domain_verified = Column(Boolean, default=False, nullable=False)
+    domain_verification_token = Column(String(128), nullable=True)
+    timezone = Column(String(50), default="UTC", nullable=False)
+    posts_per_page = Column(Integer, default=10, nullable=False)
+    enable_comments = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False)

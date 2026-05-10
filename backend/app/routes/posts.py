@@ -11,7 +11,7 @@ from sqlalchemy import desc
 from app.database import get_db
 from app.models import Post, User
 from app.schemas import PostCreate, PostUpdate, PostOut, PostListOut, MessageOut
-from app.auth import get_current_user
+from app.auth import get_current_user, get_current_user_optional
 
 router = APIRouter(prefix="/api/posts", tags=["posts"])
 
@@ -61,7 +61,7 @@ def get_post(post_id: str, db: Session = Depends(get_db)):
 def create_post(
     payload: PostCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user = Depends(get_current_user),
 ):
     """Create a new post."""
     # Check slug uniqueness
@@ -72,8 +72,8 @@ def create_post(
             detail="A post with this slug already exists",
         )
     post = Post(
-        **payload.model_dump(),
-        author_id=current_user.id if hasattr(current_user, "id") else None,
+        **payload.model_dump(exclude_unset=True),
+        author_id=current_user.id if hasattr(current_user, 'id') and current_user.id and current_user.id != "api-key-user" else None,
         published_at=datetime.datetime.now(datetime.timezone.utc) if payload.status == "published" else None,
     )
     db.add(post)
@@ -87,7 +87,7 @@ def update_post(
     post_id: str,
     payload: PostUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user = Depends(get_current_user),
 ):
     """Update an existing post."""
     post = db.query(Post).filter(Post.id == post_id).first()
@@ -122,7 +122,7 @@ def update_post(
 def delete_post(
     post_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user = Depends(get_current_user),
 ):
     """Delete a post."""
     post = db.query(Post).filter(Post.id == post_id).first()

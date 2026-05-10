@@ -393,6 +393,109 @@ def analytics_tag_cloud() -> dict:
         conn.close()
 
 
+# ── Settings / Domain ─────────────────────────────────────────────────────────
+
+@mcp.tool(name="settings_get", description="Get blog settings")
+def settings_get() -> dict:
+    """Get current blog settings (title, description, custom domain, etc.)."""
+    conn = get_db()
+    try:
+        from collections import OrderedDict
+        # Store settings in a simple settings table or just in a single row
+        # For standalone, we store settings as a single-row table
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS blog_settings (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                blog_title TEXT NOT NULL DEFAULT 'My Blog',
+                blog_description TEXT DEFAULT '',
+                custom_domain TEXT,
+                domain_verified INTEGER DEFAULT 0,
+                domain_verification_token TEXT,
+                timezone TEXT DEFAULT 'UTC',
+                posts_per_page INTEGER DEFAULT 10,
+                enable_comments INTEGER DEFAULT 0
+            )
+        """)
+        conn.execute("INSERT OR IGNORE INTO blog_settings (id) VALUES (1)")
+        conn.commit()
+        row = conn.execute("SELECT * FROM blog_settings WHERE id = 1").fetchone()
+        d = dict(row) if row else {}
+        if "domain_verified" in d:
+            d["domain_verified"] = bool(d["domain_verified"])
+        if "enable_comments" in d:
+            d["enable_comments"] = bool(d["enable_comments"])
+        return _ok(d)
+    finally:
+        conn.close()
+
+
+@mcp.tool(name="settings_update", description="Update blog settings")
+def settings_update(
+    blog_title: str | None = None,
+    blog_description: str | None = None,
+    custom_domain: str | None = None,
+    timezone: str | None = None,
+    posts_per_page: int | None = None,
+    enable_comments: bool | None = None,
+) -> dict:
+    """Update blog settings including custom domain."""
+    conn = get_db()
+    try:
+        # Ensure row exists
+        conn.execute("CREATE TABLE IF NOT EXISTS blog_settings (id INTEGER PRIMARY KEY CHECK (id = 1), blog_title TEXT NOT NULL DEFAULT 'My Blog', blog_description TEXT DEFAULT '', custom_domain TEXT, domain_verified INTEGER DEFAULT 0, domain_verification_token TEXT, timezone TEXT DEFAULT 'UTC', posts_per_page INTEGER DEFAULT 10, enable_comments INTEGER DEFAULT 0)")
+        conn.execute("INSERT OR IGNORE INTO blog_settings (id) VALUES (1)")
+
+        fields, values = [], []
+        if blog_title is not None:
+            fields.append("blog_title = ?"); values.append(blog_title)
+        if blog_description is not None:
+            fields.append("blog_description = ?"); values.append(blog_description)
+        if custom_domain is not None:
+            import secrets
+            fields.append("custom_domain = ?"); values.append(custom_domain)
+            fields.append("domain_verified = 0")
+            fields.append("domain_verification_token = ?"); values.append(secrets.token_hex(32))
+        if timezone is not None:
+            fields.append("timezone = ?"); values.append(timezone)
+        if posts_per_page is not None:
+            fields.append("posts_per_page = ?"); values.append(posts_per_page)
+        if enable_comments is not None:
+            fields.append("enable_comments = ?"); values.append(int(enable_comments))
+
+        if fields:
+            values.append(1)
+            conn.execute(f"UPDATE blog_settings SET {', '.join(fields)} WHERE id = ?", values)
+            conn.commit()
+
+        row = conn.execute("SELECT * FROM blog_settings WHERE id = 1").fetchone()
+        d = dict(row) if row else {}
+        if "domain_verified" in d: d["domain_verified"] = bool(d["domain_verified"])
+        if "enable_comments" in d: d["enable_comments"] = bool(d["enable_comments"])
+        return _ok(d, "Settings updated")
+    finally:
+        conn.close()
+
+
+@mcp.tool(name="settings_get_domain_record", description="Get DNS TXT record for domain verification")
+def settings_get_domain_record() -> dict:
+    """Get the verification record needed to prove domain ownership."""
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT custom_domain, domain_verified, domain_verification_token FROM blog_settings WHERE id = 1").fetchone()
+        if not row or not row["custom_domain"]:
+            return _err("No custom domain configured. Set one first.", 400)
+        token = row["domain_verification_token"] or "set-a-domain-first"
+        return _ok({
+            "domain": row["custom_domain"],
+            "verified": bool(row["domain_verified"]),
+            "verification_token": token,
+            "dns_record": f"blogai-verify={token}",
+            "instructions": f"Add a TXT record for _blogai-verify.{row['custom_domain']} with value: {token}",
+        })
+    finally:
+        conn.close()
+
+
 # ── Main ─────────────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":

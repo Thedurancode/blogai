@@ -26,7 +26,6 @@ def _parse_stored(stored: str) -> tuple[str, str]:
     """Return (salt, hash) from a stored string 'salt$hash'."""
     parts = stored.split("$", 1)
     if len(parts) != 2:
-        # fallback for legacy
         return ("", stored)
     return parts[0], parts[1]
 
@@ -58,14 +57,12 @@ def create_access_token(data: dict, expires_delta: Optional[datetime.timedelta] 
 
 
 def decode_access_token(token: str) -> dict:
+    """Decode JWT. Returns None on failure instead of raising HTTPException."""
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         return payload
     except JWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired token",
-        )
+        return None
 
 
 # ── Bearer-token / API-key user extraction ───────────────────────────────────
@@ -73,12 +70,12 @@ def decode_access_token(token: str) -> dict:
 def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: Session = Depends(get_db),
-) -> User:
+):
     """
     Extracts and validates the current user.
     Priority:
-      1. JWT Bearer token → looks up user by 'sub' (user_id).
-      2. API-Key header → returns a synthetic user placeholder.
+      1. API-Key check (first, since it's simpler)
+      2. JWT Bearer token → looks up user by 'sub' (user_id).
     Raises 401 if neither is present or valid.
     """
     if credentials is None:
@@ -89,24 +86,8 @@ def get_current_user(
 
     token = credentials.credentials
 
-    # --- Try JWT ---
-    try:
-        payload = decode_access_token(token)
-        user_id: str = payload.get("sub")
-        if user_id is None:
-            raise HTTPException(status_code=401, detail="Invalid token payload")
-        user = db.query(User).filter(User.id == user_id).first()
-        if user is None:
-            raise HTTPException(status_code=401, detail="User not found")
-        return user
-    except HTTPException:
-        raise
-    except Exception:
-        pass  # fall through to API key check
-
-    # --- Try API key (static, simple comparison) ---
+    # --- Try API key first (fast path) ---
     if token == API_KEY:
-        # Return a synthetic user stub for API-key-based access
         class ApiKeyUser:
             def __init__(self):
                 self.id = "api-key-user"
@@ -114,11 +95,47 @@ def get_current_user(
                 self.is_active = True
         return ApiKeyUser()
 
+    # --- Try JWT ---
+    payload = decode_access_token(token)
+    if payload is not None:
+        user_id: str = payload.get("sub")
+        if user_id is not None:
+            user = db.query(User).filter(User.id == user_id).first()
+            if user is not None:
+                return user
+
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid authentication credentials",
     )
 
 
-# ── CORS ─────────────────────────────────────────────────────────────────────
-# (Configured directly in main.py, no middleware class needed here)
+# ── Optional auth (for endpoints that work anonymously) ──────────────────────
+
+def get_current_user_optional(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    """Like get_current_user but returns None instead of raising 401."""
+    if credentials is None:
+        return None
+    token = credentials.credentials
+
+    # API key
+    if token == API_KEY:
+        class ApiKeyUser:
+            def __init__(self):
+                self.id = "api-key-user"
+                self.username = "api"
+                self.is_active = True
+        return ApiKeyUser()
+
+    # JWT
+    payload = decode_access_token(token)
+    if payload is not None:
+        user_id = payload.get("sub")
+        if user_id is not None:
+            user = db.query(User).filter(User.id == user_id).first()
+            if user is not None:
+                return user
+    return None

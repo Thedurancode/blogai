@@ -203,3 +203,43 @@ class AnalyticsEventOut(BaseModel):
 
 class MessageOut(BaseModel):
     detail: str
+
+
+# ── Blog Settings ────────────────────────────────────────────────────────────
+
+class BlogSettingsOut(BaseModel):
+    id: str
+    blog_title: str
+    blog_description: Optional[str] = None
+    blog_logo: Optional[str] = None
+    custom_domain: Optional[str] = None
+    domain_verified: bool
+    domain_verification_token: Optional[str] = None
+    timezone: str
+    posts_per_page: int
+    enable_comments: bool
+    created_at: datetime.datetime
+    updated_at: datetime.datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class BlogSettingsUpdate(BaseModel):
+    blog_title: Optional[str] = Field(None, min_length=1, max_length=255)
+    blog_description: Optional[str] = None
+    blog_logo: Optional[str] = None
+    custom_domain: Optional[str] = None
+    timezone: Optional[str] = None
+    posts_per_page: Optional[int] = Field(None, ge=1, le=100)
+    enable_comments: Optional[bool] = None
+
+
+class DomainVerifyRequest(BaseModel):
+    domain: str = Field(..., min_length=3, max_length=255)
+
+
+class DomainVerifyResponse(BaseModel):
+    domain: str
+    verified: bool
+    verification_token: Optional[str] = None
+    dns_record: Optional[str] = None
+    message: str

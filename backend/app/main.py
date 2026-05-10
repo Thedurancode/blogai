@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.database import init_db
-from app.routes import auth, posts, categories, schedule, agents
+from app.routes import auth, posts, categories, schedule, agents, settings
 
 # ── Application factory ──────────────────────────────────────────────────────
 
@@ -69,3 +69,4 @@ app.include_router(posts.router)
 app.include_router(categories.router)
 app.include_router(schedule.router)
 app.include_router(agents.router)
+app.include_router(settings.router)
