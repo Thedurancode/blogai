@@ -1,0 +1,10 @@
+[tool]
+blogai = "blogai"
+
+[tool.coverage.run]
+source = ["sdk/blogai_agent", "mcp", "cli"]
+omit = ["*/tests/*", "*/__pycache__/*"]
+
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"

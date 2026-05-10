@@ -1,0 +1,281 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 262 83% 96%;
+    --accent-foreground: 262 83% 30%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 262 83% 58%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 5.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 240 10% 5.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 262 83% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 262 83% 15%;
+    --accent-foreground: 262 83% 80%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 262 83% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply scroll-smooth antialiased;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+}
+
+@layer components {
+  /* Prose styles for blog posts */
+  .prose-blog {
+    @apply max-w-none text-foreground/90 leading-relaxed;
+  }
+
+  .prose-blog h1 {
+    @apply text-3xl md:text-4xl font-bold tracking-tight mt-12 mb-6 text-foreground;
+  }
+
+  .prose-blog h2 {
+    @apply text-2xl md:text-3xl font-semibold tracking-tight mt-10 mb-4 text-foreground;
+  }
+
+  .prose-blog h3 {
+    @apply text-xl md:text-2xl font-semibold tracking-tight mt-8 mb-3 text-foreground;
+  }
+
+  .prose-blog h4 {
+    @apply text-lg md:text-xl font-medium mt-6 mb-3 text-foreground;
+  }
+
+  .prose-blog p {
+    @apply mb-5 leading-[1.75] text-foreground/85;
+  }
+
+  .prose-blog a {
+    @apply text-primary underline underline-offset-2 decoration-primary/30 hover:decoration-primary transition-all duration-200;
+  }
+
+  .prose-blog strong {
+    @apply font-semibold text-foreground;
+  }
+
+  .prose-blog blockquote {
+    @apply border-l-4 border-primary/40 pl-6 py-2 my-6 italic text-foreground/70 bg-muted/30 rounded-r-lg;
+  }
+
+  .prose-blog ul,
+  .prose-blog ol {
+    @apply mb-5 pl-6 space-y-2;
+  }
+
+  .prose-blog ul {
+    @apply list-disc marker:text-primary/60;
+  }
+
+  .prose-blog ol {
+    @apply list-decimal marker:text-foreground/50;
+  }
+
+  .prose-blog li {
+    @apply leading-relaxed;
+  }
+
+  .prose-blog img {
+    @apply rounded-xl my-8 w-full object-cover shadow-lg ring-1 ring-black/5;
+  }
+
+  .prose-blog hr {
+    @apply my-10 border-border;
+  }
+
+  .prose-blog table {
+    @apply w-full border-collapse my-8;
+  }
+
+  .prose-blog th {
+    @apply bg-muted text-left font-medium px-4 py-3 border border-border text-sm;
+  }
+
+  .prose-blog td {
+    @apply px-4 py-3 border border-border text-sm;
+  }
+
+  /* Inline code */
+  .prose-blog code:not(pre code) {
+    @apply bg-muted text-primary px-1.5 py-0.5 rounded-md text-sm font-mono font-medium;
+  }
+
+  /* Code blocks */
+  .prose-blog pre {
+    @apply relative rounded-xl bg-[#0d1117] text-[#e6edf3] p-5 my-6 overflow-x-auto text-sm leading-relaxed shadow-lg ring-1 ring-white/10;
+  }
+
+  .prose-blog pre code {
+    @apply bg-transparent p-0 text-inherit font-mono text-sm leading-relaxed;
+  }
+
+  /* Glass card effect */
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary to-purple-400 bg-clip-text text-transparent;
+  }
+
+  /* Button base */
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm;
+  }
+
+  .btn-secondary {
+    @apply btn bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  }
+
+  .btn-ghost {
+    @apply btn hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .btn-outline {
+    @apply btn border border-input bg-background hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .btn-sm {
+    @apply h-8 px-3 text-xs;
+  }
+
+  .btn-md {
+    @apply h-10 px-4 text-sm;
+  }
+
+  .btn-lg {
+    @apply h-12 px-6 text-base;
+  }
+
+  .btn-icon {
+    @apply h-10 w-10 p-0;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-primary {
+    @apply badge bg-primary/10 text-primary;
+  }
+
+  .badge-secondary {
+    @apply badge bg-secondary text-secondary-foreground;
+  }
+
+  .badge-outline {
+    @apply badge border border-border text-muted-foreground;
+  }
+
+  /* Input */
+  .input {
+    @apply flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .textarea {
+    @apply flex min-h-[80px] w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* Card */
+  .card-custom {
+    @apply rounded-xl border border-border/50 bg-card text-card-foreground shadow-sm;
+  }
+
+  .card-header {
+    @apply flex flex-col space-y-1.5 p-6 pb-0;
+  }
+
+  .card-content {
+    @apply p-6 pt-0;
+  }
+
+  .card-footer {
+    @apply flex items-center p-6 pt-0;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-muted-foreground/20 rounded-full hover:bg-muted-foreground/40;
+}
+
+/* Selection */
+::selection {
+  @apply bg-primary/20 text-foreground;
+}
+
+/* Loading skeleton */
+.skeleton {
+  @apply animate-pulse rounded-md bg-muted;
+}
+
+/* Hide scrollbar utility */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

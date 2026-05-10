@@ -1,0 +1,53 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///data/blogai.db
+      - SECRET_KEY=change-me-in-production
+      - API_KEY=blogai-prod-key-2026
+    volumes:
+      - blogai_data:/app/data
+    healthcheck:
+      test: ["GET", "/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+
+  mcp-server:
+    build:
+      context: ./mcp
+      dockerfile: Dockerfile
+    environment:
+      - BLOGAI_API_URL=http://backend:8000
+      - BLOGAI_API_KEY=blogai-prod-key-2026
+    depends_on:
+      - backend
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile.scheduler
+    environment:
+      - BLOGAI_API_URL=http://backend:8000
+      - BLOGAI_API_KEY=blogai-prod-key-2026
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  blogai_data:
